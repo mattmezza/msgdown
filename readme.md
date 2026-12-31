@@ -27,6 +27,17 @@ const html = down(msg)
 <strong>Attention:</strong> <em>msgdown</em><sup>TM</sup> is great<sub>1</sub>. <u>Use it</u> or <del>don\'t</del> it is <code>console.log('up to you!')</code>
 ```
 
+#### Escaping delimiters
+
+Prefix a delimiter with a backslash to show it literally, including inside
+formatted text. This also works with custom delimiters. Two backslashes
+produce one literal backslash. Other backslashes are preserved.
+
+```js
+down('\\/path\\/to') // '/path/to'
+down('/a\\/b/') // '<em>a/b</em>'
+```
+
 #### Custom tokens
 
 By default `msgdown` will use these tokens:
