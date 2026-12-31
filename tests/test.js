@@ -96,3 +96,27 @@ test('Should not epic fail.', t => {
   t.equal(fmt(msg), oracle)
   t.end()
 })
+
+test('Escaped delimiters stay literal', t => {
+  t.equal(fmt('\\/path\\/to *bold*'), '/path/to <strong>bold</strong>')
+  t.equal(fmt('https://example.org/ \\*literal\\*'), 'https://example.org/ *literal*')
+  t.equal(fmt('\\*plain\\*'), '*plain*')
+  t.equal(fmt('/a\\/b/ *next*'), '<em>a/b</em> <strong>next</strong>')
+  t.equal(fmt('*a\\*b'), '*a*b')
+  t.equal(fmt('\\* /yes/'), '* <em>yes</em>')
+  t.end()
+})
+
+test('Escapes use the configured delimiters', t => {
+  const tokens = { bold: { delimiter: '#', tag: 'b' } }
+  t.equal(fmt('\\#plain\\# #a\\#b#', tokens), '#plain# <b>a#b</b>')
+  t.equal(fmt('\\*', tokens), '\\*')
+  t.end()
+})
+
+test('Preserve unrelated and trailing backslashes', t => {
+  t.equal(fmt('C:\\docs\\file\\'), 'C:\\docs\\file\\')
+  t.equal(fmt('\\\\*bold*'), '\\<strong>bold</strong>')
+  t.equal(fmt('*a\\\\*'), '<strong>a\\</strong>')
+  t.end()
+})

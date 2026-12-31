@@ -11,19 +11,6 @@ const defaultTokens = {
 const openTag = tag => `<${tag}>`
 const closeTag = tag => `</${tag}>`
 const encloseTag = (text, tag) => `${openTag(tag)}${text}${closeTag(tag)}`
-const parseToken = (text, stopDelimiter) => {
-  let index = 0
-  let content = ''
-  while (index < text.length && text[index] !== stopDelimiter) {
-    content += text[index]
-    index++
-  }
-  if (index === text.length) {
-    return ''
-  } else {
-    return content
-  }
-}
 
 module.exports = (text, tokens = defaultTokens) => {
   tokens = Object.assign({}, defaultTokens, tokens)
@@ -34,30 +21,43 @@ module.exports = (text, tokens = defaultTokens) => {
     html += text[index]
     index++
   }
-  const consumeAll = (textRemaining, delimiter) => {
-    html += delimiter + textRemaining
-    index += textRemaining.length
-  }
+  const delimiters = Object.values(tokens).map(token => token.delimiter)
+  const isEscape = () => text[index] === '\\' &&
+    (text[index + 1] === '\\' || delimiters.includes(text[index + 1]))
+
   const consumeToken = token => {
     index++
     if (text[index] === ' ') {
       html += token.delimiter
       consumeChar()
-    } else {
-      const textRemaining = text.substr(index)
-      const tokenContent = parseToken(textRemaining, token.delimiter)
-      if (tokenContent.length === 0) {
-        consumeAll(textRemaining, token.delimiter)
-      } else {
-        html += encloseTag(tokenContent, token.tag)
-        index += tokenContent.length + 1
+      return
+    }
+
+    let content = ''
+    while (index < text.length && text[index] !== token.delimiter) {
+      if (isEscape()) index++
+      content += text[index++]
+    }
+
+    if (index === text.length || !content) {
+      // Keep unmatched or empty tokens literal, as before.
+      html += token.delimiter + content
+      while (index < text.length) {
+        if (isEscape()) index++
+        consumeChar()
       }
+    } else {
+      html += encloseTag(content, token.tag)
+      index++
     }
   }
 
   while (index < text.length) {
     const charCurrent = text[index]
-    if (charCurrent === tokens.bold.delimiter) {
+    if (isEscape()) {
+      index++
+      consumeChar()
+    } else if (charCurrent === tokens.bold.delimiter) {
       consumeToken(tokens.bold)
     } else if (charCurrent === tokens.italic.delimiter) {
       consumeToken(tokens.italic)
